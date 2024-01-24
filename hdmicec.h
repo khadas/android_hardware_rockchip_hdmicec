@@ -18,6 +18,8 @@
 
 #include <linux/ioctl.h>
 #include "rk_hdmi_cec.h"
+#include "rk_hdmi_connection.h"
+
 
 //struct cec_framedata {
 //	char srcdestaddr;
@@ -197,7 +199,10 @@ struct cec_log_addrs {
 #define HDMI_DEV_PATH   "/dev/cec0"
 #define HDMI_WAKE_PATH  "/dev/rk_cec"
 
+#define HDMI_DEV_CONNECTION_PATH "/dev/hdmi_connection"
 
 
-void init_uevent_thread(hdmi_cec_context_t* ctx);
+void init_uevent_thread(struct hdmi_cec_context_t* ctx);
+void init_connection_uevent_thread(struct hdmi_connection_context_t* ctx);
+
 #endif

@@ -221,7 +221,7 @@ static void *uevent_loop(void *param)
 	return NULL;
 }
 
-void init_uevent_thread(hdmi_cec_context_t* ctx)
+void init_uevent_thread(struct hdmi_cec_context_t* ctx)
 {
 	pthread_t uevent_thread;
 	int ret;

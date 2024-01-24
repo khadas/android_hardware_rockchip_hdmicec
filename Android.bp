@@ -32,3 +32,29 @@ cc_library {
         "hdmicec_event.cpp",
     ],
 }
+
+cc_library {
+    name: "hdmi_connection.rk30board",
+    defaults: [
+        "hdmi_cec_defaults",
+    ],
+    vendor: true,
+    relative_install_path: "hw",
+
+    header_libs: [
+        "libhardware_headers",
+        "libsystem_headers",
+    ],
+    shared_libs: [
+        "libbase",
+        "libcutils",
+        "liblog",
+        "libsync",
+        "libutils",
+        "libhardware_legacy",
+    ],
+    srcs: [
+        "hdmi_connection.cpp",
+        "hdmi_connection_event.cpp",
+    ],
+}

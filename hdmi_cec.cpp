@@ -528,7 +528,7 @@ int rk_hdmi_cec_init(struct hdmi_cec_context_t *dev)
 
 	dev->phy_addr = 0;
 	dev->en_mask = CEC_WAKE | CEC_ENABLE;
-	dev->fd = open(HDMI_DEV_PATH,O_RDWR,0);
+	dev->fd = open(HDMI_DEV_PATH,O_RDWR | O_CLOEXEC,0);
 	ALOGE(HDMI_DEV_PATH);
 	ALOGE("\n");
 	if (dev->fd < 0) {
