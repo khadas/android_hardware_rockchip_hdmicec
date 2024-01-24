@@ -26,29 +26,12 @@
 #include <unistd.h>
 #include <cutils/properties.h>
 
-static int hdmi_cec_device_open(const struct hw_module_t* module, const char* name,
-				struct hw_device_t** device);
-
-static struct hw_module_methods_t hdmi_cec_module_methods = {
-	open: hdmi_cec_device_open
-};
-
-hdmi_module_t HAL_MODULE_INFO_SYM = {
-	common: {
-		tag: HARDWARE_MODULE_TAG,
-		version_major: 1,
-		version_minor: 0,
-		id: HDMI_CEC_HARDWARE_MODULE_ID,
-		name: "Rockchip hdmi cec module",
-		author: "Rockchip",
-		methods: &hdmi_cec_module_methods,
-	}
-};
 
 static int logicaddr_to_type(cec_logical_address_t addr)
 {
 	int type;
 
+	ALOGI("%s", __func__);
 	switch (addr) {
 	case CEC_ADDR_TV:
 		type = CEC_LOG_ADDR_TYPE_TV;
@@ -83,6 +66,7 @@ static int latype_to_devtype(int latype)
 {
 	int devtype;
 
+	ALOGI("%s", __func__);
 	switch (latype) {
 	case CEC_LOG_ADDR_TYPE_TV:
 		devtype = CEC_OP_PRIM_DEVTYPE_TV;
@@ -183,18 +167,14 @@ la_retry:
 	return 0;
 }
 
-static int hdmi_cec_add_logical_address(const struct hdmi_cec_device* dev,
-					cec_logical_address_t addr)
+int hdmi_cec_add_logical_address(struct hdmi_cec_context_t* ctx ,cec_logical_address_t addr)
 {
-
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-
+	ALOGI("%s", __func__);
 	return set_kernel_logical_address(ctx, addr);
 }
 
-static void hdmi_cec_clear_logical_address(const struct hdmi_cec_device* dev)
+void hdmi_cec_clear_logical_address(struct hdmi_cec_context_t* ctx)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
 	int ret;
 	struct cec_log_addrs log_addr;
 
@@ -217,12 +197,12 @@ static void hdmi_cec_clear_logical_address(const struct hdmi_cec_device* dev)
 	}
 }
 
-static int hdmi_cec_get_physical_address(const struct hdmi_cec_device* dev, uint16_t* addr)
+int hdmi_cec_get_physical_address(struct hdmi_cec_context_t* ctx, uint16_t* addr)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-        int i = 0;
+    int i = 0;
 	uint16_t val = 0;
 
+	ALOGI("%s", __func__);
 	if (addr == NULL) {
 		ALOGE("%s addr is null", __func__);
 		return -ENXIO;
@@ -257,23 +237,24 @@ static int hdmi_cec_get_physical_address(const struct hdmi_cec_device* dev, uint
 	return 0;
 }
 
-static int hdmi_cec_is_connected(const struct hdmi_cec_device* dev, int port_id)
+int hdmi_cec_is_connected(struct hdmi_cec_context_t* ctx, int port_id)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
+	(void)port_id;
 
+	ALOGI("%s", __func__);
 	if (ctx->hotplug)
 		return HDMI_CONNECTED;
 	else
 		return HDMI_NOT_CONNECTED;
 }
 
-static int hdmi_cec_send_message(const struct hdmi_cec_device* dev, const cec_message_t* message)
+int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* message)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
 	struct cec_msg cecframe;
 	int i = 0;
-        int ret = 0;
+    int ret = 0;
 
+	ALOGI("%s", __func__);
 	if (!ctx->enable) {
 		ALOGE("%s cec disabled\n", __func__);
 		return -EPERM;
@@ -371,39 +352,36 @@ retry:
 	return HDMI_RESULT_FAIL;
 }
 
-static void hdmi_cec_register_event_callback(const struct hdmi_cec_device* dev,
-					     event_callback_t callback, void* arg)
+void hdmi_cec_register_event_callback(struct hdmi_cec_context_t* ctx, event_callback_t callback, void* arg)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-
 	ALOGI("%s", __func__);
 	ctx->event_callback = callback;
 	ctx->cec_arg = arg;
 }
 
-static void hdmi_cec_get_version(const struct hdmi_cec_device* dev, int* version)
+void hdmi_cec_get_version(struct hdmi_cec_context_t* ctx, int* version)
 {
 //	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
+	(void)ctx;
 
 	ALOGI("%s", __func__);
 	*version = HDMI_CEC_VERSION;
 }
 
-static void hdmi_cec_get_vendor_id(const struct hdmi_cec_device* dev, uint32_t* vendor_id)
+void hdmi_cec_get_vendor_id(struct hdmi_cec_context_t* ctx, uint32_t* vendor_id)
 {
 //	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
+	(void)ctx;
+
 
 	ALOGI("%s", __func__);
 	*vendor_id = HDMI_CEC_VENDOR_ID;
 }
 
-static void hdmi_cec_get_port_info(const struct hdmi_cec_device* dev,
-				   struct hdmi_port_info* list[], int* total)
+void hdmi_cec_get_port_info(struct hdmi_cec_context_t* ctx, struct hdmi_port_info* list[], int* total)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-
-        int val = 0;
-        int support = 0;
+	int val = 0;
+	int support = 0;
 
 	ALOGI("%s", __func__);
 	if (ctx->fd > 0) {
@@ -430,6 +408,7 @@ static int set_kernel_cec_standy(struct hdmi_cec_context_t* ctx, bool enable)
 	int ret = 0;
 	int fd = 0;
 
+	ALOGI("%s", __func__);
         fd = open(HDMI_WAKE_PATH, O_RDWR);
         if (fd < 0) {
                 ALOGE("%s open error!", __func__);
@@ -456,6 +435,7 @@ static int set_kernel_cec_wake_enable(struct hdmi_cec_context_t* ctx, int mask, 
 {
 	int ret, fd;
 
+	ALOGI("%s", __func__);
 	fd = open(HDMI_WAKE_PATH, O_RDWR);
 	if (fd < 0) {
 		ALOGE("%s open error!", __func__);
@@ -481,11 +461,11 @@ static int set_kernel_cec_wake_enable(struct hdmi_cec_context_t* ctx, int mask, 
 	return 0;
 }
 
-static void hdmi_cec_set_option(const struct hdmi_cec_device* dev, int flag, int value)
+void hdmi_cec_set_option(struct hdmi_cec_context_t* ctx, int flag, int value)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
 	int ret =0;
 
+	ALOGI("%s", __func__);
 	if (ctx->fd < 0) {
 		ALOGE("%s open error", __func__);
 		return;
@@ -510,59 +490,42 @@ static void hdmi_cec_set_option(const struct hdmi_cec_device* dev, int flag, int
 	}
 }
 
-static void hdmi_cec_set_audio_return_channel(const struct hdmi_cec_device* dev, int port_id, int flag)
+void hdmi_cec_set_audio_return_channel(struct hdmi_cec_context_t* ctx, int port_id, int flag)
 {
 	//struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
+	(void)ctx;(void)flag;
 
 	ALOGI("%s %d", __func__, port_id);
 }
 
-static int hdmi_cec_device_close(struct hw_device_t *dev)
+int rk_hdmi_cec_destroy(struct hdmi_cec_context_t *ctx)
 {
-	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
+	ALOGI("rk_hdmi_cec_destroy.");
 
 	if (ctx) {
-                ctx->enable = false;
-                ctx->phy_addr = 0;
+		ctx->enable = false;
+		ctx->phy_addr = 0;
 		close(ctx->fd);
-		free(ctx);
+		//free(ctx);
 	}
 
 	return 0;
 }
 
-static int hdmi_cec_device_open(const struct hw_module_t* module, const char* name,
-				struct hw_device_t** device)
+int rk_hdmi_cec_init(struct hdmi_cec_context_t *dev)
 {
-	if (strcmp(name, HDMI_CEC_HARDWARE_INTERFACE))
-		return -EINVAL;
-
-	struct hdmi_cec_context_t *dev;
-	dev = (hdmi_cec_context_t*)malloc(sizeof(*dev));
-
+	ALOGI("rk_hdmi_cec_init.");
+	if(NULL == dev){
+		ALOGE("%s rk_hdmi_cec_init error!", __func__);
+		return 0;
+	}
 	/* initialize our state here */
-	memset(dev, 0, sizeof(*dev));
+	memset(dev, 0, sizeof(struct hdmi_cec_context_t));
 
 	dev->enable = true;
 	dev->system_control = false;
 	dev->cec_init = false;
-	/* initialize the procs */
-	dev->device.common.tag = HARDWARE_DEVICE_TAG;
-	dev->device.common.version = HDMI_CEC_DEVICE_API_VERSION_1_0;
-	dev->device.common.module = const_cast<hw_module_t*>(module);
-	dev->device.common.close = hdmi_cec_device_close;
 
-	dev->device.add_logical_address = hdmi_cec_add_logical_address;
-	dev->device.clear_logical_address = hdmi_cec_clear_logical_address;
-	dev->device.get_physical_address = hdmi_cec_get_physical_address;
-	dev->device.send_message = hdmi_cec_send_message;
-	dev->device.register_event_callback = hdmi_cec_register_event_callback;
-	dev->device.get_version = hdmi_cec_get_version;
-	dev->device.get_vendor_id = hdmi_cec_get_vendor_id;
-	dev->device.get_port_info = hdmi_cec_get_port_info;
-	dev->device.set_option = hdmi_cec_set_option;
-	dev->device.set_audio_return_channel = hdmi_cec_set_audio_return_channel;
-	dev->device.is_connected = hdmi_cec_is_connected;
 	dev->phy_addr = 0;
 	dev->en_mask = CEC_WAKE | CEC_ENABLE;
 	dev->fd = open(HDMI_DEV_PATH,O_RDWR,0);
@@ -574,9 +537,9 @@ static int hdmi_cec_device_open(const struct hw_module_t* module, const char* na
 	}
 	ALOGI("%s dev->fd = %d", __func__, dev->fd);
 	property_set("vendor.sys.hdmicec.version",HDMI_CEC_HAL_VERSION);
-	*device = &dev->device.common;
+
 	init_uevent_thread(dev);
 
-	ALOGI("rockchip hdmi cec modules loaded");
+	ALOGI("rockchip hdmi cec modules loaded AIDL implementation library.");
 	return 0;
 }

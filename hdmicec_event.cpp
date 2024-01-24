@@ -84,7 +84,7 @@ static void report_hdp_event(hdmi_cec_context_t* ctx, bool hpd)
 	hdmi_event_t cec_event;
 
 	cec_event.type = HDMI_EVENT_HOT_PLUG;
-	cec_event.dev = &ctx->device;
+	//cec_event.dev = &ctx->device;
 	if (hpd)
 		cec_event.hotplug.connected = HDMI_CONNECTED;
 	else
@@ -134,7 +134,7 @@ static void *uevent_loop(void *param)
 				ret = ioctl(pfd[0].fd, CEC_RECEIVE, &cecframe);
 				if (!ret) {
 					cec_event.type = HDMI_EVENT_CEC_MESSAGE;
-					cec_event.dev = &ctx->device;
+					//cec_event.dev = &ctx->device;
 					cec_event.cec.initiator = (cec_logical_address_t)(cecframe.msg[0] >> 4);
 					cec_event.cec.destination = (cec_logical_address_t)(cecframe.msg[0] & 0x0f);
 					cec_event.cec.length = cecframe.len - 1;
@@ -166,7 +166,7 @@ static void *uevent_loop(void *param)
 						ALOGI("CEC_EVENT_PIN_HPD_LOW\n");
 						ctx->hotplug = false;
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
-						cec_event.dev = &ctx->device;
+						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_NOT_CONNECTED;
 						cec_event.hotplug.port_id = HDMI_CEC_PORT_ID;
 						if (ctx->event_callback)
@@ -175,7 +175,7 @@ static void *uevent_loop(void *param)
 						ALOGI("CEC_EVENT_PIN_HPD_HIGH\n");
 						ctx->hotplug = true;
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
-						cec_event.dev = &ctx->device;
+						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_CONNECTED;
 						cec_event.hotplug.port_id = HDMI_CEC_PORT_ID;
 						if (ctx->event_callback)

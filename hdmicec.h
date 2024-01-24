@@ -17,6 +17,7 @@
 #define HDMI_CEC_UEVENT_H
 
 #include <linux/ioctl.h>
+#include "rk_hdmi_cec.h"
 
 //struct cec_framedata {
 //	char srcdestaddr;
@@ -196,20 +197,7 @@ struct cec_log_addrs {
 #define HDMI_DEV_PATH   "/dev/cec0"
 #define HDMI_WAKE_PATH  "/dev/rk_cec"
 
-struct hdmi_cec_context_t {
-    hdmi_cec_device_t device;
-    /* our private state goes below here */
-	event_callback_t event_callback;
-	void* cec_arg;
-	struct hdmi_port_info port;
-	int fd;
-	int en_mask;
-	bool enable;
-	bool system_control;
-	int phy_addr;
-	bool hotplug;
-	bool cec_init;
-};
+
 
 void init_uevent_thread(hdmi_cec_context_t* ctx);
 #endif
