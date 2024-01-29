@@ -320,8 +320,6 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 		cecframe.len = 0;
 	for (ret = 0; ret < cecframe.len; ret++)
 		cecframe.msg[ret + 2] = message->body[ret + 1];
-	if (cecframe.msg[1] == 0x90)
-		cecframe.msg[2] = 0;
 
 	i = 10;
 retry:
