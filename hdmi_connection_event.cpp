@@ -32,7 +32,7 @@
 #include <hdmicec.h>
 #include <unistd.h>
 #include <pthread.h>
-
+#include "rk_hdmi_connection.h"
 #define HDMI_CONNECTION_UEVENT_THREAD_NAME "HdmiConnectionThread"
 
 static int validcecmessage(hdmi_event_t cec_event)
@@ -127,47 +127,19 @@ static void *connection_uevent_loop(void *param)
 			if (!ctx->enable || !ctx->system_control)
 				continue;
 			#endif
-			ALOGD("poll revent:%02x\n", pfd[0].revents);
+			ALOGI("poll revent:%02x\n", pfd[0].revents);
 			memset(&cec_event, 0, sizeof(hdmi_event_t));
-			#if 0
-			if (pfd[0].revents & (POLLIN)) {
-				struct cec_msg cecframe;
-
-				ALOGD("poll receive msg\n");
-				ret = ioctl(pfd[0].fd, CEC_RECEIVE, &cecframe);
-				if (!ret) {
-					cec_event.type = HDMI_EVENT_CEC_MESSAGE;
-					//cec_event.dev = &ctx->device;
-					cec_event.cec.initiator = (cec_logical_address_t)(cecframe.msg[0] >> 4);
-					cec_event.cec.destination = (cec_logical_address_t)(cecframe.msg[0] & 0x0f);
-					cec_event.cec.length = cecframe.len - 1;
-					cec_event.cec.body[0] = cecframe.msg[1];
-					if (!validcecmessage(cec_event)) {
-						for (ret = 0; ret < cec_event.cec.length; ret++)
-						     cec_event.cec.body [ret + 1] = cecframe.msg[ret + 2];
-						for (i = 0; i < cecframe.len; i++)
-							ALOGD("poll receive msg[%d]:%02x\n", i, cecframe.msg[i]);
-						if (ctx->event_callback)
-							ctx->event_callback(&cec_event, ctx->cec_arg);
-					} else {
-						ALOGE("%s cec_event length > 15 ", __func__);
-					}
-				} else {
-					ALOGE("%s hdmi cec read error", __FUNCTION__);
-				}
-			}
-			#endif
 
 			if (pfd[0].revents & (POLLPRI)) {
 				int state = -1;
 				struct cec_event event;
 
-				ALOGI("poll receive event\n");
+				//ALOGI("poll receive event\n");
 				ret = ioctl(pfd[0].fd, CEC_DQEVENT, &event);
 				if (!ret) {
-					ALOGD("event:%d\n", event.event);
+					ALOGI("event:%d", event.event);
 					if (event.event == CEC_EVENT_PIN_HPD_LOW) {
-						ALOGI("CEC_EVENT_PIN_HPD_LOW\n");
+						ALOGI("CEC_EVENT_PIN_HPD_LOW -");
 						ctx->hotplug = false;
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
@@ -176,7 +148,7 @@ static void *connection_uevent_loop(void *param)
 						if (ctx->connection_event_callback)
 							ctx->connection_event_callback(&cec_event, ctx->connection_arg);
 					} else if (event.event == CEC_EVENT_PIN_HPD_HIGH) {
-						ALOGI("CEC_EVENT_PIN_HPD_HIGH\n");
+						ALOGI("CEC_EVENT_PIN_HPD_HIGH +");
 						ctx->hotplug = true;
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
@@ -195,7 +167,7 @@ static void *connection_uevent_loop(void *param)
 						 * initialization is done).
 						 */
 						if (event.flags & CEC_EVENT_FL_INITIAL_STATE) {
-							ALOGD("cec adapter init complete, get connect state\n");
+							ALOGD("cec adapter init complete, get connect state");
 							ctx->hotplug = connection_get_hpd_state_from_node(ctx);
 							ctx->cec_init = true;
 
@@ -213,7 +185,7 @@ static void *connection_uevent_loop(void *param)
 						ctx->phy_addr = event.state_change.phys_addr;
 					}
 				} else {
-					ALOGE("%s cec event get err, ret:%d\n", __func__, ret);
+					ALOGE("%s cec event get err, ret:%d", __func__, ret);
 				}
 			}
 		} else {

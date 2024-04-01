@@ -11,17 +11,34 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <linux/ioctl.h>
+
+#ifdef LOG_TAG
+#undef LOG_TAG
+#define LOG_TAG "hdmiconnection"
+#endif
+
+enum {
+	GET_PORT_NUM = 0x10,
+	GET_PORT_INFO,
+	RK_CEC_MAX,
+};
+#define MAX_PORT		16
+#define RK_CEC_IOC		'C'
+#define RK_CEC_G_PORT_NUM	_IOR(RK_CEC_IOC, GET_PORT_NUM, int)
+#define RK_CEC_G_PORT_INFO	_IOR(RK_CEC_IOC, GET_PORT_INFO, int)
 
 
 struct hdmi_connection_context_t {
 	event_callback_t connection_event_callback;
 	void* connection_arg;
-	struct hdmi_port_info port;
+	struct hdmi_port_info* port;
 	int fd;
 	int phy_addr;
 	bool hotplug;
 	bool cec_init;
 };
+void init_connection_uevent_thread(struct hdmi_connection_context_t* ctx);
 
 int rk_hdmi_connection_init(struct hdmi_connection_context_t *dev);
 int rk_hdmi_connection_destroy(struct hdmi_connection_context_t *ctx);

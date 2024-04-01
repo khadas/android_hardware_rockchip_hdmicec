@@ -25,8 +25,7 @@
 #include <hdmicec.h>
 #include <unistd.h>
 #include <cutils/properties.h>
-
-
+#include "rk_hdmi_cec.h"
 static int logicaddr_to_type(cec_logical_address_t addr)
 {
 	int type;
@@ -220,7 +219,7 @@ int hdmi_cec_get_physical_address(struct hdmi_cec_context_t* ctx, uint16_t* addr
 			return ret;
 		}
 
-		if((val != 0xffff) && val) {
+		if(val != 0xffff) {
 			break;
 		}
 		usleep(20000);
@@ -254,7 +253,7 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 	int i = 0;
     int ret = 0;
 
-	ALOGI("%s", __func__);
+	//ALOGI("%s", __func__);
 	if (!ctx->enable) {
 		ALOGE("%s cec disabled\n", __func__);
 		return -EPERM;
@@ -265,8 +264,8 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 		return -ENOENT;
 	}
 
-	if(!ctx->hotplug)
-		return -EPERM;
+	// if(!ctx->hotplug)
+	// 	return -EPERM;
 
 	memset(&cecframe, 0, sizeof(struct cec_msg));
 	if (message->initiator == message->destination) {
@@ -331,15 +330,15 @@ retry:
 	}
 
 	if (cecframe.tx_status & CEC_TX_STATUS_NACK) {
-		ALOGE("HDMI_RESULT_NACK\n");
+		ALOGW("HDMI_RESULT_NACK\n");
 		return HDMI_RESULT_NACK;
 	}
 	else if (cecframe.tx_status & CEC_TX_STATUS_OK) {
-		ALOGE("HDMI_RESULT_SUCCESS\n");
+		ALOGD("HDMI_RESULT_SUCCESS\n");
 		return HDMI_RESULT_SUCCESS;
 	}
 	else if (cecframe.tx_status & CEC_TX_STATUS_ERROR) {
-		ALOGE("HDMI_RESULT_BUSY\n");
+		ALOGW("HDMI_RESULT_BUSY\n");
 		if (i) {
 			i--;
 			usleep(10000);
@@ -374,31 +373,6 @@ void hdmi_cec_get_vendor_id(struct hdmi_cec_context_t* ctx, uint32_t* vendor_id)
 
 	ALOGI("%s", __func__);
 	*vendor_id = HDMI_CEC_VENDOR_ID;
-}
-
-void hdmi_cec_get_port_info(struct hdmi_cec_context_t* ctx, struct hdmi_port_info* list[], int* total)
-{
-	int val = 0;
-	int support = 0;
-
-	ALOGI("%s", __func__);
-	if (ctx->fd > 0) {
-                int ret = ioctl(ctx->fd, CEC_ADAP_G_PHYS_ADDR, &val);
-		if (!ret) {
-			ALOGE("%s get port phy addr %x\n", __func__, val);
-			if (val && (val != 0xffff))
-				support = 1;
-		}
-	} else {
-		ALOGE("%s open HDMI_DEV_PATH error", __FUNCTION__);
-	}
-	list[0] = &ctx->port;
-	list[0]->type = HDMI_OUTPUT;
-	list[0]->port_id = HDMI_CEC_PORT_ID;
-	list[0]->cec_supported = support;
-	list[0]->arc_supported = 0;
-	list[0]->physical_address = val;
-	*total = 1;
 }
 
 static int set_kernel_cec_standy(struct hdmi_cec_context_t* ctx, bool enable)
@@ -527,8 +501,7 @@ int rk_hdmi_cec_init(struct hdmi_cec_context_t *dev)
 	dev->phy_addr = 0;
 	dev->en_mask = CEC_WAKE | CEC_ENABLE;
 	dev->fd = open(HDMI_DEV_PATH,O_RDWR | O_CLOEXEC,0);
-	ALOGE(HDMI_DEV_PATH);
-	ALOGE("\n");
+	ALOGD("%s open %s", __func__, HDMI_DEV_PATH);
 	if (dev->fd < 0) {
 		ALOGE("%s open error!", __func__);
 		ALOGE("cec %s\n", strerror(errno));

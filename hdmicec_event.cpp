@@ -32,7 +32,7 @@
 #include <hdmicec.h>
 #include <unistd.h>
 #include <pthread.h>
-
+#include "rk_hdmi_cec.h"
 #define HDMI_CEC_UEVENT_THREAD_NAME "HdmiCecThread"
 
 static int validcecmessage(hdmi_event_t cec_event)
@@ -125,12 +125,12 @@ static void *uevent_loop(void *param)
 		} else if(err > 0) {
 			if (!ctx->enable || !ctx->system_control)
 				continue;
-			ALOGD("poll revent:%02x\n", pfd[0].revents);
+			//ALOGD("poll revent:%02x\n", pfd[0].revents);
 			memset(&cec_event, 0, sizeof(hdmi_event_t));
 			if (pfd[0].revents & (POLLIN)) {
 				struct cec_msg cecframe;
 
-				ALOGD("poll receive msg\n");
+				//ALOGD("poll receive msg\n");
 				ret = ioctl(pfd[0].fd, CEC_RECEIVE, &cecframe);
 				if (!ret) {
 					cec_event.type = HDMI_EVENT_CEC_MESSAGE;
@@ -142,8 +142,16 @@ static void *uevent_loop(void *param)
 					if (!validcecmessage(cec_event)) {
 						for (ret = 0; ret < cec_event.cec.length; ret++)
 						     cec_event.cec.body [ret + 1] = cecframe.msg[ret + 2];
-						for (i = 0; i < cecframe.len; i++)
-							ALOGD("poll receive msg[%d]:%02x\n", i, cecframe.msg[i]);
+						// for (i = 0; i < cecframe.len; i++)
+						// 	ALOGD("poll receive msg[%d]:%02x\n", i, cecframe.msg[i]);
+#ifdef DEBUG_HDMI_HAL
+						char receivedMsg[3 * cecframe.len + 1]; // 3 characters per byte + null terminator
+						int index = 0;
+						for (int i = 0; i < cecframe.len; i++) {
+							index += snprintf(receivedMsg + index, sizeof(receivedMsg) - index, "%02x ", cecframe.msg[i]);
+						}
+						ALOGI("poll receive msg: %s\n", receivedMsg);
+#endif
 						if (ctx->event_callback)
 							ctx->event_callback(&cec_event, ctx->cec_arg);
 					} else {
@@ -153,66 +161,8 @@ static void *uevent_loop(void *param)
 					ALOGE("%s hdmi cec read error", __FUNCTION__);
 				}
 			}
-
-			if (pfd[0].revents & (POLLPRI)) {
-				int state = -1;
-				struct cec_event event;
-
-				ALOGI("poll receive event\n");
-				ret = ioctl(pfd[0].fd, CEC_DQEVENT, &event);
-				if (!ret) {
-					ALOGD("event:%d\n", event.event);
-					if (event.event == CEC_EVENT_PIN_HPD_LOW) {
-						ALOGI("CEC_EVENT_PIN_HPD_LOW\n");
-						ctx->hotplug = false;
-						cec_event.type = HDMI_EVENT_HOT_PLUG;
-						//cec_event.dev = &ctx->device;
-						cec_event.hotplug.connected = HDMI_NOT_CONNECTED;
-						cec_event.hotplug.port_id = HDMI_CEC_PORT_ID;
-						if (ctx->event_callback)
-							ctx->event_callback(&cec_event, ctx->cec_arg);
-					} else if (event.event == CEC_EVENT_PIN_HPD_HIGH) {
-						ALOGI("CEC_EVENT_PIN_HPD_HIGH\n");
-						ctx->hotplug = true;
-						cec_event.type = HDMI_EVENT_HOT_PLUG;
-						//cec_event.dev = &ctx->device;
-						cec_event.hotplug.connected = HDMI_CONNECTED;
-						cec_event.hotplug.port_id = HDMI_CEC_PORT_ID;
-						if (ctx->event_callback)
-							ctx->event_callback(&cec_event, ctx->cec_arg);
-					} else if (event.event == CEC_EVENT_STATE_CHANGE) {
-						ALOGD("adapt state change,phy_addr:%x,flags:%x\n", event.state_change.phys_addr, event.flags);
-
-						/*
-						 * Before cec HAL is initialized, hdmi hpd state may be
-						 * changed. So we should confirm the hpd status
-						 * after cec is initialized(Kernel will report
-						 * CEC_EVENT_FL_INITIAL_STATE to notify HAL that
-						 * initialization is done).
-						 */
-						if (event.flags & CEC_EVENT_FL_INITIAL_STATE) {
-							ALOGD("cec adapter init complete, get connect state\n");
-							ctx->hotplug = get_hpd_state_from_node(ctx);
-							ctx->cec_init = true;
-
-							/*
-							 * Framework will start la polling when box turn on,
-							 * In addition, as soon as framewrok receives hdmi
-							 * plug in, it will start la polling immediately.
-							 * There is not need to report plug in event if hdmi
-							 * is connecting when box turn on. So we should report
-							 * hdmi plug out only.
-							 */
-							if (!ctx->hotplug)
-								report_hdp_event(ctx, ctx->hotplug);
-						}
-						ctx->phy_addr = event.state_change.phys_addr;
-					}
-				} else {
-					ALOGE("%s cec event get err, ret:%d\n", __func__, ret);
-				}
-			}
-		} else {
+		}
+		else {
 			ALOGE("%s: cec poll failed errno: %s", __FUNCTION__,
 			strerror(errno));
 			continue;

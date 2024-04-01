@@ -17,11 +17,27 @@
 #define HDMI_CEC_UEVENT_H
 
 #include <linux/ioctl.h>
-#include "rk_hdmi_cec.h"
-#include "rk_hdmi_connection.h"
 
+ //#define KER_CONFIG_HDMI_CEC
+#define HDMI_PORT_NUM 1
+//open this config to show hdmi cec logs.
+//#define DEBUG_HDMI_HAL
+#ifdef ALOGV
+#undef ALOGV
+#undef ALOGD
+#undef ALOGI
+#endif
+#ifdef DEBUG_HDMI_HAL
+#define  ALOGV(...)  __android_log_print(ANDROID_LOG_VERBOSE,LOG_TAG,__VA_ARGS__)
+#define  ALOGD(...)  __android_log_print(ANDROID_LOG_DEBUG,LOG_TAG,__VA_ARGS__)
+#define  ALOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
+#else
+#define  ALOGV(...)
+#define  ALOGD(...)
+#define  ALOGI(...)
+#endif
 
-//struct cec_framedata {
+ //struct cec_framedata {
 //	char srcdestaddr;
 //	char opcode;
 //	char args[CEC_MESSAGE_BODY_MAX_LENGTH];
@@ -199,10 +215,11 @@ struct cec_log_addrs {
 #define HDMI_DEV_PATH   "/dev/cec0"
 #define HDMI_WAKE_PATH  "/dev/rk_cec"
 
-#define HDMI_DEV_CONNECTION_PATH "/dev/hdmi_connection"
+#ifdef KER_CONFIG_HDMI_CEC
+#define HDMI_CONNECT_PATH "/dev/hdmi_connection"
+#else
+#define HDMI_CONNECT_PATH "/dev/cec0"
+#endif
 
-
-void init_uevent_thread(struct hdmi_cec_context_t* ctx);
-void init_connection_uevent_thread(struct hdmi_connection_context_t* ctx);
 
 #endif

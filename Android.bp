@@ -1,13 +1,13 @@
 cc_defaults {
     name: "hdmi_cec_defaults",
     cppflags: [
-        "-DLOG_TAG=\"hdmicec\"",
         "-Wno-error",
         "-fpermissive",
+        "-Wno-unused-parameter",
     ],
 }
 
-cc_library {
+cc_library_shared {
     name: "hdmi_cec.rk30board",
     defaults: [
         "hdmi_cec_defaults",
@@ -33,7 +33,7 @@ cc_library {
     ],
 }
 
-cc_library {
+cc_library_shared {
     name: "hdmi_connection.rk30board",
     defaults: [
         "hdmi_cec_defaults",
