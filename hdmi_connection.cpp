@@ -87,14 +87,20 @@ void hdmi_connection_get_port_info(struct hdmi_connection_context_t* ctx, struct
 #else
 	for (int i = 0;i < HDMI_PORT_NUM;i++)
 	{
+#if HDMI_PORT_TYPE == in
 		ctx->port[i].type = HDMI_INPUT;
+#else
+		ctx->port[i].type = HDMI_OUTPUT;
+#endif
 		ctx->port[i].port_id = i + 1;//start from 1
 		ctx->port[i].cec_supported = 1;
 		ctx->port[i].arc_supported = 0;
 		ctx->port[i].physical_address = 0x1000*(i+1);
 	}
+#if HDMI_PORT_TYPE == in
 	//update port which support ARC
 	//ctx->port[0].arc_supported = 1;
+#endif
 	*list = &ctx->port[0];
 	*total = HDMI_PORT_NUM;
 #ifdef DEBUG_HDMI_HAL
