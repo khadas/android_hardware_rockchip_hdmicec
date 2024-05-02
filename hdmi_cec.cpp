@@ -254,9 +254,9 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 {
 	struct cec_msg cecframe;
 	int i = 0;
-    int ret = 0;
+	int ret = 0;
 
-	//ALOGI("%s", __func__);
+	ALOGI("%s ctx->enable:%d,ctx->fd:%d,ctx->hotplug:%d", __func__, ctx->enable, ctx->fd, ctx->hotplug);
 	if (!ctx->enable) {
 		ALOGE("%s cec disabled\n", __func__);
 		return -EPERM;
@@ -267,8 +267,12 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 		return -ENOENT;
 	}
 
-	// if(!ctx->hotplug)
-	// 	return -EPERM;
+#ifdef KER_CONFIG_HDMI_CEC
+	if (!ctx->hotplug)
+	{
+		return -EPERM;
+	}
+#endif
 
 	memset(&cecframe, 0, sizeof(struct cec_msg));
 	if (message->initiator == message->destination) {
@@ -338,6 +342,9 @@ retry:
 	}
 	else if (cecframe.tx_status & CEC_TX_STATUS_OK) {
 		ALOGD("HDMI_RESULT_SUCCESS\n");
+#ifndef KER_CONFIG_HDMI_CEC
+		ctx->hotplug = true;
+#endif
 		return HDMI_RESULT_SUCCESS;
 	}
 	else if (cecframe.tx_status & CEC_TX_STATUS_ERROR) {

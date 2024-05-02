@@ -162,7 +162,7 @@ int rk_hdmi_connection_destroy(struct hdmi_connection_context_t* ctx)
 			delete ctx->port;
 #endif
 		close(ctx->fd);
-		//free(ctx);
+		free(ctx);
 	}
 
 	return 0;
