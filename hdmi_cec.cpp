@@ -91,7 +91,7 @@ static int latype_to_devtype(int latype)
 
 static int set_kernel_logical_address(struct hdmi_cec_context_t* ctx, cec_logical_address_t addr)
 {
-	int ret, la_type, dev_type, retry_num = 100;
+	int ret, la_type, dev_type, retry_num = 10;
 	int mode = CEC_MODE_INITIATOR | CEC_MODE_EXCL_FOLLOWER_PASSTHRU;
 	struct cec_log_addrs log_addr;
 
@@ -133,6 +133,7 @@ static int set_kernel_logical_address(struct hdmi_cec_context_t* ctx, cec_logica
 		return 0;
 	}
 
+la_retry:
 	log_addr.cec_version = HDMI_CEC_VERSION;
 	log_addr.num_log_addrs = 1;
 	log_addr.log_addr[0] = addr;
@@ -142,7 +143,7 @@ static int set_kernel_logical_address(struct hdmi_cec_context_t* ctx, cec_logica
 	log_addr.primary_device_type[0] = dev_type;
 	log_addr.log_addr_type[0] = la_type;
 
-la_retry:
+	ALOGD("%s, CEC_ADAP_S_LOG_ADDRS addr:%02x,log_addr.log_addr[0]:%02x,retry_num:%d\n", __func__, addr, log_addr.log_addr[0], retry_num);
 	ret = ioctl(ctx->fd, CEC_ADAP_S_LOG_ADDRS, &log_addr);
 	if (ret) {
 		ALOGE("%s set logic address ioctl err ret:%d %s\n", __func__, ret, strerror(errno));
@@ -152,7 +153,9 @@ la_retry:
 			goto la_retry;
 		}
 		return -EBUSY;
-	} else if (log_addr.log_addr[0] == 0xff) {
+	}
+	else if (log_addr.log_addr[0] == 0xff) {
+		ALOGE("%s set logic address ioctl  ret:%d  LA:%02x\n", __func__, ret, log_addr.log_addr[0]);
 		if (retry_num) {
 			usleep(10000);
 			retry_num--;
@@ -162,7 +165,7 @@ la_retry:
 		return -EINVAL;
 	}
 
-	ALOGI("%s claim la success\n", __func__);
+	ALOGI("%s claim la success,log_addr.log_addr[0]:%02x\n", __func__, log_addr.log_addr[0]);
 	return 0;
 }
 
