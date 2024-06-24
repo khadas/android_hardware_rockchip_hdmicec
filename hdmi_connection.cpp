@@ -33,6 +33,9 @@
 #define SIGNAL_HDMI_HPD_PHYSICAL	0
 #define SIGNAL_HDMI_HPD_STATUS_BIT	1
 
+#ifndef KER_CONFIG_HDMI_CEC
+int* hpd_signals;
+#endif
 
 void hdmi_connection_get_port_info(struct hdmi_connection_context_t* ctx, struct hdmi_port_info* list[], int* total)
 {
@@ -133,20 +136,17 @@ int hdmi_connection_is_connected(struct hdmi_connection_context_t* ctx, int port
 
 int hdmi_connection_set_phd_signal(struct hdmi_connection_context_t* ctx, int port_id, int signal)
 {
-	//struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-	(void)ctx;(void)port_id;(void)signal;
-
-	ALOGI("%s port_id:%d", __func__, port_id);
+	ALOGI("%s port_id:%d,set signal:%d", __func__, port_id, signal);
+	hpd_signals[port_id] = signal;
+	//todo:support phd signal ioctl
 	return 0;
 }
 
 int hdmi_connection_get_phd_signal(struct hdmi_connection_context_t* ctx, int port_id)
 {
-	//struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
-	(void)ctx;(void)port_id;(void)signal;
-
-	ALOGI("%s port_id:%d", __func__, port_id);
-	return SIGNAL_HDMI_HPD_PHYSICAL;
+	ALOGI("%s port_id:%d,get phd_signal:%d", __func__, port_id, hpd_signals[port_id]);
+	//todo:support phd signal ioctl
+	return hpd_signals[port_id];
 }
 
 
@@ -160,6 +160,8 @@ int rk_hdmi_connection_destroy(struct hdmi_connection_context_t* ctx)
 #ifndef KER_CONFIG_HDMI_CEC
 		if (ctx->port != NULL)
 			delete ctx->port;
+		if (hpd_signals != NULL)
+			delete hpd_signals;
 #endif
 		close(ctx->fd);
 		free(ctx);
@@ -192,6 +194,7 @@ int rk_hdmi_connection_init(struct hdmi_connection_context_t *dev)
 #ifndef KER_CONFIG_HDMI_CEC
 	if (dev->port == NULL)
 		dev->port = new hdmi_port_info[HDMI_PORT_NUM];
+	hpd_signals = new int[HDMI_PORT_NUM];
 #endif
 	init_connection_uevent_thread(dev);
 
