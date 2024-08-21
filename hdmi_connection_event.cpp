@@ -57,7 +57,7 @@ static bool connection_get_hpd_state_from_node(hdmi_connection_context_t* ctx)
 	int ret, fd;
 	char statebuf[20];
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	memset(statebuf, 0, sizeof(statebuf));
 	fd = open(HDMI_STATE_PATH, O_RDONLY);
 	if (fd < 0)
@@ -127,7 +127,7 @@ static void *connection_uevent_loop(void *param)
 			if (!ctx->enable || !ctx->system_control)
 				continue;
 			#endif
-			ALOGI("poll revent:%02x\n", pfd[0].revents);
+			ALOGV("poll revent:%02x\n", pfd[0].revents);
 			memset(&cec_event, 0, sizeof(hdmi_event_t));
 
 			if (pfd[0].revents & (POLLPRI)) {
@@ -137,10 +137,10 @@ static void *connection_uevent_loop(void *param)
 				//ALOGI("poll receive event\n");
 				ret = ioctl(pfd[0].fd, CEC_DQEVENT, &event);
 				if (!ret) {
-					ALOGI("event:%d", event.event);
+					ALOGV("event:%d", event.event);
 					if (event.event == CEC_EVENT_PIN_HPD_LOW) {
-						ALOGI("CEC_EVENT_PIN_HPD_LOW -");
 						ctx->hotplug = false;
+						ALOGI("%s CEC_EVENT_PIN_HPD_LOW - ctx->fd:%d,ctx->hotplug:%d", __func__,  ctx->fd, ctx->hotplug);
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_NOT_CONNECTED;
@@ -148,8 +148,8 @@ static void *connection_uevent_loop(void *param)
 						if (ctx->connection_event_callback)
 							ctx->connection_event_callback(&cec_event, ctx->connection_arg);
 					} else if (event.event == CEC_EVENT_PIN_HPD_HIGH) {
-						ALOGI("CEC_EVENT_PIN_HPD_HIGH +");
 						ctx->hotplug = true;
+						ALOGI("%s CEC_EVENT_PIN_HPD_HIGH + ctx->fd:%d,ctx->hotplug:%d", __func__,  ctx->fd, ctx->hotplug);
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_CONNECTED;
@@ -202,7 +202,6 @@ void init_connection_uevent_thread(struct hdmi_connection_context_t* ctx)
 	pthread_t uevent_thread;
 	int ret;
 
-	ALOGI("Initializing CONNECTION UEVENT Thread");
 	ret = pthread_create(&uevent_thread, NULL, connection_uevent_loop, (void*) ctx);
 	if (ret) {
 		ALOGE("%s: failed to create %s: %s", __FUNCTION__,

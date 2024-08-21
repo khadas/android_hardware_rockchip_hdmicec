@@ -30,7 +30,7 @@ static int logicaddr_to_type(cec_logical_address_t addr)
 {
 	int type;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	switch (addr) {
 	case CEC_ADDR_TV:
 		type = CEC_LOG_ADDR_TYPE_TV;
@@ -65,7 +65,7 @@ static int latype_to_devtype(int latype)
 {
 	int devtype;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	switch (latype) {
 	case CEC_LOG_ADDR_TYPE_TV:
 		devtype = CEC_OP_PRIM_DEVTYPE_TV;
@@ -126,10 +126,10 @@ static int set_kernel_logical_address(struct hdmi_cec_context_t* ctx, cec_logica
 		return -EINVAL;
 	}
 
-	ALOGI("primary_device_type:%02x,log_addr_type:%02x,log_addr[0]:%02x\n",
+	ALOGV("primary_device_type:%02x,log_addr_type:%02x,log_addr[0]:%02x\n",
 	      log_addr.primary_device_type[0], log_addr.log_addr_type[0], log_addr.log_addr[0]);
 	if (log_addr.log_addr[0] != CEC_LOG_ADDR_INVALID && log_addr.log_addr[0]) {
-		ALOGI("LA is existing, not need to set logic addr\n");
+		ALOGV("LA is existing, not need to set logic addr\n");
 		return 0;
 	}
 
@@ -165,13 +165,13 @@ la_retry:
 		return -EINVAL;
 	}
 
-	ALOGI("%s claim la success,log_addr.log_addr[0]:%02x\n", __func__, log_addr.log_addr[0]);
+	ALOGI("%s claim LA success,log_addr.log_addr[0]:%02x\n", __func__, log_addr.log_addr[0]);
 	return 0;
 }
 
 int hdmi_cec_add_logical_address(struct hdmi_cec_context_t* ctx ,cec_logical_address_t addr)
 {
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	return set_kernel_logical_address(ctx, addr);
 }
 
@@ -180,14 +180,14 @@ void hdmi_cec_clear_logical_address(struct hdmi_cec_context_t* ctx)
 	int ret;
 	struct cec_log_addrs log_addr;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	if (ctx->fd < 0) {
 		ALOGE("%s open error!", __func__);
 		return;
 	}
 
 	if (!ctx->cec_init) {
-		ALOGI("%s cec is not init!", __func__);
+		ALOGV("%s cec is not init!", __func__);
 		return;
 	}
 
@@ -204,7 +204,7 @@ int hdmi_cec_get_physical_address(struct hdmi_cec_context_t* ctx, uint16_t* addr
     int i = 0;
 	uint16_t val = 0;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	if (addr == NULL) {
 		ALOGE("%s addr is null", __func__);
 		return -ENXIO;
@@ -234,7 +234,7 @@ int hdmi_cec_get_physical_address(struct hdmi_cec_context_t* ctx, uint16_t* addr
 	}
 
 	*addr = val;
-	ALOGI("%s val = %x", __func__, val);
+	ALOGV("%s val = %x", __func__, val);
 
 	return 0;
 }
@@ -243,7 +243,7 @@ int hdmi_cec_is_connected(struct hdmi_cec_context_t* ctx, int port_id)
 {
 	(void)port_id;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	if (ctx->hotplug)
 		return HDMI_CONNECTED;
 	else
@@ -256,7 +256,6 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 	int i = 0;
 	int ret = 0;
 
-	ALOGI("%s ctx->enable:%d,ctx->fd:%d,ctx->hotplug:%d", __func__, ctx->enable, ctx->fd, ctx->hotplug);
 	if (!ctx->enable) {
 		ALOGE("%s cec disabled\n", __func__);
 		return -EPERM;
@@ -287,16 +286,16 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 		ALOGD("kernel logic addr:%02x, preferred logic addr:%02x",
 		      log_addr.log_addr[0], message->initiator);
 		if (log_addr.log_addr[0] != CEC_LOG_ADDR_INVALID && log_addr.log_addr[0]) {
-			ALOGI("kernel logaddr is existing\n");
+			ALOGV("kernel logaddr is existing\n");
 			if (log_addr.log_addr[0] == message->initiator) {
-				ALOGI("kernel logaddr is preferred logaddr\n");
+				ALOGV("kernel logaddr is preferred logaddr\n");
 				return HDMI_RESULT_NACK;
 			} else {
-				ALOGI("preferred log addr is not kernel log addr\n");
+				ALOGV("preferred log addr is not kernel log addr\n");
 				return HDMI_RESULT_SUCCESS;
 			}
 		} else {
-			ALOGI("kernel logaddr is not existing\n");
+			ALOGV("kernel logaddr is not existing\n");
 			if(!set_kernel_logical_address(ctx, message->initiator)) {
 				for (i = 0; i < 5; i++) {
 					if (!ctx->phy_addr || ctx->phy_addr == 0xffff) {
@@ -320,7 +319,7 @@ int hdmi_cec_send_message(struct hdmi_cec_context_t* ctx, const cec_message_t* m
 	cecframe.msg[0] = (message->initiator << 4) | message->destination;
 	cecframe.len = message->length + 1;
 	cecframe.msg[1] = message->body[0];
-	ALOGI("send msg LEN:%d,opcode:%02x,addr:%02x\n",
+	ALOGV("send msg LEN:%d,opcode:%02x,addr:%02x\n",
 	      cecframe.len ,cecframe.msg[1],cecframe.msg[0]);
 	if (cecframe.len > 16)
 		cecframe.len = 0;
@@ -361,7 +360,7 @@ retry:
 
 void hdmi_cec_register_event_callback(struct hdmi_cec_context_t* ctx, event_callback_t callback, void* arg)
 {
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	ctx->event_callback = callback;
 	ctx->cec_arg = arg;
 }
@@ -371,7 +370,7 @@ void hdmi_cec_get_version(struct hdmi_cec_context_t* ctx, int* version)
 //	struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
 	(void)ctx;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	*version = HDMI_CEC_VERSION;
 }
 
@@ -381,7 +380,7 @@ void hdmi_cec_get_vendor_id(struct hdmi_cec_context_t* ctx, uint32_t* vendor_id)
 	(void)ctx;
 
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	*vendor_id = HDMI_CEC_VENDOR_ID;
 }
 
@@ -390,11 +389,10 @@ static int set_kernel_cec_standy(struct hdmi_cec_context_t* ctx, bool enable)
 	int ret = 0;
 	int fd = 0;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
         fd = open(HDMI_WAKE_PATH, O_RDWR);
         if (fd < 0) {
-                ALOGE("%s open error!", __func__);
-                ALOGE("cec %s\n", strerror(errno));
+		ALOGW("%s:%s.", __func__, strerror(errno));
 		return errno;
         }
 
@@ -417,11 +415,10 @@ static int set_kernel_cec_wake_enable(struct hdmi_cec_context_t* ctx, int mask, 
 {
 	int ret, fd;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	fd = open(HDMI_WAKE_PATH, O_RDWR);
 	if (fd < 0) {
-		ALOGE("%s open error!", __func__);
-		ALOGE("cec %s\n", strerror(errno));
+		ALOGW("%s:%s.", __func__, strerror(errno));
 		return errno;
 	}
 
@@ -430,7 +427,7 @@ static int set_kernel_cec_wake_enable(struct hdmi_cec_context_t* ctx, int mask, 
 	else
 		ctx->en_mask &= ~(1 << mask);
 
-	ALOGI("mask:%d, enable:%d, en_mask:%d\n", mask, enable, ctx->en_mask);
+	ALOGV("mask:%d, enable:%d, en_mask:%d\n", mask, enable, ctx->en_mask);
 	ret = ioctl(fd, CEC_FUNC_EN, &ctx->en_mask);
 	if (ret) {
 		ALOGE("%s set kernel cec enable err ret:%d %s\n", __func__, ret, strerror(errno));
@@ -447,7 +444,7 @@ void hdmi_cec_set_option(struct hdmi_cec_context_t* ctx, int flag, int value)
 {
 	int ret =0;
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	if (ctx->fd < 0) {
 		ALOGE("%s open error", __func__);
 		return;
@@ -455,16 +452,16 @@ void hdmi_cec_set_option(struct hdmi_cec_context_t* ctx, int flag, int value)
 
 	switch (flag) {
 		case HDMI_OPTION_WAKEUP:
-			ALOGI("%s: Wakeup: value: %d", __FUNCTION__, value);
+			ALOGV("%s: Wakeup: value: %d", __FUNCTION__, value);
 			set_kernel_cec_wake_enable(ctx, CEC_WAKE, !!value);
 			break;
 		case HDMI_OPTION_ENABLE_CEC:
-			ALOGI("%s: Enable CEC: value: %d", __FUNCTION__, value);
+			ALOGV("%s: Enable CEC: value: %d", __FUNCTION__, value);
 			ctx->enable = !!value;
 			set_kernel_cec_wake_enable(ctx, CEC_ENABLE, value);
 			break;
 		case HDMI_OPTION_SYSTEM_CEC_CONTROL:
-			ALOGI("%s: system_control: value: %d",
+			ALOGV("%s: system_control: value: %d",
 			      __FUNCTION__, value);
 			ctx->system_control = !!value;
 			set_kernel_cec_standy(ctx, ctx->system_control);
@@ -477,7 +474,7 @@ void hdmi_cec_set_audio_return_channel(struct hdmi_cec_context_t* ctx, int port_
 	//struct hdmi_cec_context_t* ctx = (struct hdmi_cec_context_t*)dev;
 	(void)ctx;(void)flag;
 
-	ALOGI("%s %d", __func__, port_id);
+	ALOGV("%s %d", __func__, port_id);
 }
 
 int rk_hdmi_cec_destroy(struct hdmi_cec_context_t *ctx)
@@ -496,7 +493,6 @@ int rk_hdmi_cec_destroy(struct hdmi_cec_context_t *ctx)
 
 int rk_hdmi_cec_init(struct hdmi_cec_context_t *dev)
 {
-	ALOGI("rk_hdmi_cec_init.");
 	if(NULL == dev){
 		ALOGE("%s rk_hdmi_cec_init error!", __func__);
 		return 0;
@@ -511,7 +507,7 @@ int rk_hdmi_cec_init(struct hdmi_cec_context_t *dev)
 	dev->phy_addr = 0;
 	dev->en_mask = CEC_WAKE | CEC_ENABLE;
 	dev->fd = open(HDMI_DEV_PATH,O_RDWR | O_CLOEXEC,0);
-	ALOGD("%s open %s", __func__, HDMI_DEV_PATH);
+	ALOGI("%s open %s", __func__, HDMI_DEV_PATH);
 	if (dev->fd < 0) {
 		ALOGE("%s open error!", __func__);
 		ALOGE("cec %s\n", strerror(errno));

@@ -57,7 +57,7 @@ static bool get_hpd_state_from_node(hdmi_cec_context_t* ctx)
 	int ret, fd;
 	char statebuf[20];
 
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	memset(statebuf, 0, sizeof(statebuf));
 	fd = open(HDMI_STATE_PATH, O_RDONLY);
 	if (fd < 0)
@@ -151,7 +151,7 @@ static void* uevent_loop(void* param)
 						for (int i = 0; i < cecframe.len; i++) {
 							index += snprintf(receivedMsg + index, sizeof(receivedMsg) - index, "%02x ", cecframe.msg[i]);
 						}
-						ALOGI("poll receive msg: %s\n", receivedMsg);
+						ALOGV("poll receive msg: %s\n", receivedMsg);
 #endif
 						if (ctx->event_callback)
 							ctx->event_callback(&cec_event, ctx->cec_arg);
@@ -169,13 +169,13 @@ static void* uevent_loop(void* param)
 				int state = -1;
 				struct cec_event event;
 
-				ALOGI("poll receive event\n");
+				ALOGV("poll receive event\n");
 				ret = ioctl(pfd[0].fd, CEC_DQEVENT, &event);
 				if (!ret) {
 					ALOGD("event:%d\n", event.event);
 					if (event.event == CEC_EVENT_PIN_HPD_LOW) {
-						ALOGI("CEC_EVENT_PIN_HPD_LOW\n");
 						ctx->hotplug = false;
+						ALOGI("%s CEC_EVENT_PIN_HPD_LOW - ctx->enable:%d,ctx->fd:%d,ctx->hotplug:%d", __func__, ctx->enable, ctx->fd, ctx->hotplug);
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_NOT_CONNECTED;
@@ -184,8 +184,8 @@ static void* uevent_loop(void* param)
 							ctx->event_callback(&cec_event, ctx->cec_arg);
 					}
 					else if (event.event == CEC_EVENT_PIN_HPD_HIGH) {
-						ALOGI("CEC_EVENT_PIN_HPD_HIGH\n");
 						ctx->hotplug = true;
+						ALOGI("%s CEC_EVENT_PIN_HPD_HIGH + ctx->enable:%d,ctx->fd:%d,ctx->hotplug:%d", __func__, ctx->enable, ctx->fd, ctx->hotplug);
 						cec_event.type = HDMI_EVENT_HOT_PLUG;
 						//cec_event.dev = &ctx->device;
 						cec_event.hotplug.connected = HDMI_CONNECTED;
@@ -241,7 +241,6 @@ void init_uevent_thread(struct hdmi_cec_context_t* ctx)
 	pthread_t uevent_thread;
 	int ret;
 
-	ALOGI("Initializing UEVENT Thread");
 	ret = pthread_create(&uevent_thread, NULL, uevent_loop, (void*) ctx);
 	if (ret) {
 		ALOGE("%s: failed to create %s: %s", __FUNCTION__,

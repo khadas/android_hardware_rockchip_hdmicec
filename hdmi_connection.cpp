@@ -39,7 +39,7 @@ int* hpd_signals;
 
 void hdmi_connection_get_port_info(struct hdmi_connection_context_t* ctx, struct hdmi_port_info* list[], int* total)
 {
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 #ifdef KER_CONFIG_HDMI_CEC
 	int ret, val, fd, i;
 	fd = ctx->fd;
@@ -116,7 +116,7 @@ void hdmi_connection_get_port_info(struct hdmi_connection_context_t* ctx, struct
 
 void hdmi_connection_register_event_callback(struct hdmi_connection_context_t* ctx, event_callback_t callback, void* arg)
 {
-	ALOGI("%s", __func__);
+	ALOGV("%s", __func__);
 	ctx->connection_event_callback = callback;
 	ctx->connection_arg = arg;
 }
@@ -124,19 +124,19 @@ void hdmi_connection_register_event_callback(struct hdmi_connection_context_t* c
 int hdmi_connection_is_connected(struct hdmi_connection_context_t* ctx, int port_id)
 {
 	int connected = HDMI_NOT_CONNECTED;
-	ALOGI("%s port_id:%d", __func__, port_id);
+	ALOGV("%s port_id:%d", __func__, port_id);
 #ifdef KER_CONFIG_HDMI_CEC
 	return connected;
 #else
 	connected = ctx->hotplug ? HDMI_CONNECTED : HDMI_NOT_CONNECTED;
-	ALOGI("%s port_id:%d is connected:%d", __func__, port_id, connected);
+	ALOGV("%s port_id:%d is connected:%d", __func__, port_id, connected);
 	return connected;
 #endif
 }
 
 int hdmi_connection_set_phd_signal(struct hdmi_connection_context_t* ctx, int port_id, int signal)
 {
-	ALOGI("%s port_id:%d,set signal:%d", __func__, port_id, signal);
+	ALOGV("%s port_id:%d,set signal:%d", __func__, port_id, signal);
 	hpd_signals[port_id] = signal;
 	//todo:support phd signal ioctl
 	return 0;
@@ -144,7 +144,7 @@ int hdmi_connection_set_phd_signal(struct hdmi_connection_context_t* ctx, int po
 
 int hdmi_connection_get_phd_signal(struct hdmi_connection_context_t* ctx, int port_id)
 {
-	ALOGI("%s port_id:%d,get phd_signal:%d", __func__, port_id, hpd_signals[port_id]);
+	ALOGV("%s port_id:%d,get phd_signal:%d", __func__, port_id, hpd_signals[port_id]);
 	//todo:support phd signal ioctl
 	return hpd_signals[port_id];
 }
@@ -173,7 +173,6 @@ int rk_hdmi_connection_destroy(struct hdmi_connection_context_t* ctx)
 
 int rk_hdmi_connection_init(struct hdmi_connection_context_t *dev)
 {
-	ALOGI("rk_hdmi_connection_init.");
 	if(NULL == dev){
 		ALOGE("%s rk_hdmi_connection_init error!", __func__);
 		return 0;
