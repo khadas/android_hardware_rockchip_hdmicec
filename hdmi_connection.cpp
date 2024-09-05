@@ -159,12 +159,12 @@ int rk_hdmi_connection_destroy(struct hdmi_connection_context_t* ctx)
 		ctx->phy_addr = 0;
 #ifndef KER_CONFIG_HDMI_CEC
 		if (ctx->port != NULL)
-			delete ctx->port;
+			delete[] ctx->port;
 		if (hpd_signals != NULL)
-			delete hpd_signals;
+			delete[] hpd_signals;
 #endif
 		close(ctx->fd);
-		free(ctx);
+		//free(ctx);
 	}
 
 	return 0;
@@ -193,7 +193,8 @@ int rk_hdmi_connection_init(struct hdmi_connection_context_t *dev)
 #ifndef KER_CONFIG_HDMI_CEC
 	if (dev->port == NULL)
 		dev->port = new hdmi_port_info[HDMI_PORT_NUM];
-	hpd_signals = new int[HDMI_PORT_NUM];
+	//port_id start from 1,so allocate more size 1 for easy to understand
+	hpd_signals = new int[HDMI_PORT_NUM + 1];
 #endif
 	init_connection_uevent_thread(dev);
 
